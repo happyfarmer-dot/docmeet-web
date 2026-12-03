@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocMeet 會議同步室 — 文件同步討論 · 會議錄音 · 逐字稿重點整理</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: {
+              50: '#FAF9F6',
+              100: '#F5F2EB',
+              200: '#E8E2D5',
+              300: '#D5CCB8',
+            },
+            forest: {
+              50: '#EDF6F4',
+              100: '#D3EAE5',
+              600: '#176156',
+              700: '#134E46',
+              800: '#0F3F38',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F5F2EB;
+      color: #1F2937;
+      font-family: "Noto Sans TC", Inter, system-ui, sans-serif;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #D5CCB8;
+      border-radius: 9999px;
+    }
+    .markdown-body h1 { font-size: 1.4rem; font-weight: 700; margin: 0.75rem 0 0.5rem; color: #134E46; }
+    .markdown-body h2 { font-size: 1.15rem; font-weight: 700; margin: 0.75rem 0 0.4rem; color: #1F2937; border-bottom: 1px solid #E8E2D5; padding-bottom: 0.2rem; }
+    .markdown-body h3 { font-size: 1rem; font-weight: 600; margin: 0.6rem 0 0.3rem; }
+    .markdown-body ul { list-style: disc; padding-left: 1.35rem; margin: 0.35rem 0; }
+    .markdown-body ol { list-style: decimal; padding-left: 1.35rem; margin: 0.35rem 0; }
+    .markdown-body p { margin: 0.35rem 0; line-height: 1.65; }
+    .markdown-body code { background: #F5F2EB; padding: 0.1rem 0.35rem; border-radius: 0.25rem; font-size: 0.85em; }
+    .markdown-body blockquote { border-left: 3px solid #176156; padding-left: 0.75rem; color: #4B5563; margin: 0.5rem 0; }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .animate-rec { animation: pulse-dot 1.2s infinite; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- ==================== LOBBY VIEW ==================== -->
+  <div id="lobbyView" class="flex-1 flex flex-col">
+    <!-- Top Header -->
+    <header class="bg-white/90 backdrop-blur border-b border-cream-200 sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-forest-700 text-white flex items-center justify-center shadow-sm shrink-0">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-gray-900 leading-tight">DocMeet 會議同步室</h1>
+            <p class="text-xs text-gray-500">文件同步討論 · 會議錄音 · 逐字稿重點整理</p>
+          </div>
+        </div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-forest-50 border border-forest-100 text-forest-700 text-xs font-medium shrink-0">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>密碼驗證進房</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Lobby -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <!-- Left Column -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="space-y-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            純靜態 WebRTC P2P ＋ 本機同步架構 · 可直接部署於 GitHub Pages
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+            讓跨單位討論聚焦在同一份文件上
+          </h2>
+          <p class="text-sm sm:text-base text-gray-600 leading-relaxed">
+            建立加密會議室、輸入密碼並登記單位與名稱即可進房。支援 PDF、簡報與圖片同步翻頁、旋轉方向、畫筆標註與共筆文件，並整合即時語音逐字稿、會議錄音與多模型 AI 重點整理。
+          </p>
+        </div>
+
+        <!-- Online & Cached Rooms List -->
+        <section class="bg-white rounded-2xl border border-cream-200 shadow-sm p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <i data-lucide="radio" class="w-4 h-4 text-forest-700"></i>
+              <h3 class="font-semibold text-gray-900 text-sm sm:text-base">目前線上與暫存會議室（點擊直接帶入代碼）</h3>
+              <span id="roomCountBadge" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-forest-50 text-forest-700 border border-forest-100">0 間</span>
+            </div>
+            <button id="refreshRoomsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cream-200 bg-cream-50 hover:bg-cream-100 text-xs font-medium text-gray-700 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>重新整理</span>
+            </button>
+          </div>
+          <div id="lobbyRoomsList" class="space-y-2.5"></div>
+        </section>
+
+        <!-- 3 Feature Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-cream-200 p-4 space-y-2 shadow-sm">
+            <div class="w-9 h-9 rounded-xl bg-forest-50 text-forest-700 flex items-center justify-center">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+            </div>
+            <h4 class="font-semibold text-sm text-gray-900">同步文件檢視、旋轉方向、標註與共筆</h4>
+            <p class="text-xs text-gray-600 leading-relaxed">支援上傳 PDF 或圖片全員同步翻頁與旋轉方向、主持人鎖定控頁、畫筆標註、釘選意見與即時共筆。</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-cream-200 p-4 space-y-2 shadow-sm">
+            <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+              <i data-lucide="video" class="w-4 h-4"></i>
+            </div>
+            <h4 class="font-semibold text-sm text-gray-900">WebRTC 語音視訊通話＋會議錄音</h4>
+            <p class="text-xs text-gray-600 leading-relaxed">內建即時語音與可選開關視訊、螢幕分享，錄音自動保存於房間，可回放、下載或轉錄逐字稿。</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-cream-200 p-4 space-y-2 shadow-sm">
+            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+              <i data-lucide="bot" class="w-4 h-4"></i>
+            </div>
+            <h4 class="font-semibold text-sm text-gray-900">即時逐字稿與多模型重點整理</h4>
+            <p class="text-xs text-gray-600 leading-relaxed">支援瀏覽器免費即時語音辨識，並可切換內建規則或 Gemini、OpenAI、Claude、Groq 整理與匯出 Markdown。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Create / Join Card -->
+      <div class="lg:col-span-5">
+        <div class="bg-white rounded-2xl border border-cream-200 shadow-sm overflow-hidden">
+          <!-- Tabs -->
+          <div class="grid grid-cols-2 border-b border-cream-200 bg-cream-50">
+            <button id="tabCreateBtn" type="button" class="py-3.5 px-4 text-sm font-semibold border-b-2 border-forest-700 text-forest-800 bg-white transition">
+              + 開啟新會議
+            </button>
+            <button id="tabJoinBtn" type="button" class="py-3.5 px-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 transition">
+              輸入密碼加入
+            </button>
+          </div>
+
+          <!-- Create Room Form -->
+          <form id="createRoomForm" class="p-6 space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">會議名稱（選填）</label>
+              <input id="createRoomName" type="text" placeholder="例如：第一工務所 路權協商會議" class="w-full px-3.5 py-2.5 rounded-xl border border-cream-200 bg-cream-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest-600 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">設定房間密碼（至少 4 碼）<span class="text-red-500">*</span></label>
+              <input id="createRoomPass" type="password" required minlength="4" placeholder="請設定進房密碼，分享給與會者" class="w-full px-3.5 py-2.5 rounded-xl border border-cream-200 bg-cream-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest-600 text-sm" />
+            </div>
+            <label class="flex items-start gap-2.5 cursor-pointer select-none pt-1">
+              <input id="createRoomPublic" type="checkbox" checked class="mt-0.5 rounded border-gray-300 text-forest-700 focus:ring-forest-600" />
+              <span class="text-xs text-gray-600 leading-snug">顯示於首頁會議室清單（取消勾選則隱藏，僅能靠代碼加入）</span>
+            </label>
+
+            <div class="pt-2 border-t border-cream-200 space-y-3">
+              <p class="text-xs font-semibold text-forest-700 flex items-center gap-1.5">
+                <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                與會者身分登記
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1">單位 <span class="text-red-500">*</span></label>
+                  <input id="createUserUnit" type="text" required placeholder="例如：第一工務所、資訊處" class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest-600 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1">名稱 <span class="text-red-500">*</span></label>
+                  <input id="createUserName" type="text" required placeholder="例如：王小明" class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest-600 text-sm" />
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 px-4 rounded-xl bg-forest-700 hover:bg-forest-800 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+              <span>建立加密會議室並進入</span>
+            </button>
+          </form>
+
+          <!-- Join Room Form -->
+          <form id="joinRoomForm" class="p-6 space-y-4 hidden">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">會議室代碼 <span class="text-red-500">*</span></label>
+              <input id="joinRoomCode" type="text" required placeholder="點左側房間帶入，或手動輸入如 AB3-9K2" class="w-full px-3.5 py-2.5 rounded-xl border border-cream-200 bg-cream-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest-600 text-sm uppercase tracking-wider font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1.5">房間密碼 <span class="text-red-500">*</span></label>
+              <input id="joinRoomPass" type="password" required placeholder="請輸入主持人提供的密碼" class="w-full px-3.5 py-2.5 rounded-xl border border-cream-200 bg-cream-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest-600 text-sm" />
+            </div>
+
+            <div class="pt-2 border-t border-cream-200 space-y-3">
+              <p class="text-xs font-semibold text-forest-700 flex items-center gap-1.5">
+                <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                與會者身分登記
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1">單位 <span class="text-red-500">*</span></label>
+                  <input id="joinUserUnit" type="text" required placeholder="例如：第一工務所、資訊處" class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest-600 text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 mb-1">名稱 <span class="text-red-500">*</span></label>
+                  <input id="joinUserName" type="text" required placeholder="例如：王小明" class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-forest-600 text-sm" />
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3 px-4 rounded-xl bg-forest-700 hover:bg-forest-800 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              <span>驗證密碼並加入會議</span>
+            </button>
+          </form>
+
+          <!-- Security Footer -->
+          <div class="px-6 py-3.5 bg-cream-50 border-t border-cream-200 text-xs text-gray-500 leading-relaxed">
+            密碼於本地以 SHA-256 加密雜湊驗證、絕不明文儲存；進房後可複製邀請連結，支援同瀏覽器多分頁與 WebRTC P2P 跨裝置即時同步，主持人可一鍵結束並刪除房間。
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== ROOM VIEW ==================== -->
+  <div id="roomView" class="hidden flex-1 flex flex-col h-screen overflow-hidden">
+    <!-- Top Navbar -->
+    <header class="bg-white border-b border-cream-200 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-3 shrink-0 z-20">
+      <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
+        <div class="w-8 h-8 rounded-lg bg-forest-700 text-white flex items-center justify-center shrink-0">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+        </div>
+        <h1 id="roomTitleDisplay" class="font-bold text-gray-900 text-sm sm:text-base truncate max-w-[180px] sm:max-w-xs">會議室</h1>
+        <button id="copyCodeBtn" type="button" title="複製房間代碼" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cream-100 hover:bg-cream-200 border border-cream-300 text-xs font-mono font-semibold text-gray-800 transition shrink-0">
+          <span id="roomCodeDisplay">---</span>
+          <i data-lucide="copy" class="w-3 h-3 text-gray-500"></i>
+        </button>
+        <button id="copyInviteLinkBtn" type="button" title="複製邀請連結" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-forest-50 hover:bg-forest-100 border border-forest-100 text-xs font-medium text-forest-700 transition shrink-0">
+          <i data-lucide="link" class="w-3 h-3"></i>
+          <span>邀請連結</span>
+        </button>
+        <span id="connStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium shrink-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="connStatusText">即時同步中</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0 flex-wrap">
+        <span id="currentUserBadge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cream-100 border border-cream-200 text-xs font-medium text-gray-700">
+          <i data-lucide="user" class="w-3.5 h-3.5 text-forest-700"></i>
+          <span id="currentUserText">單位 · 名稱</span>
+        </span>
+        <button id="openAiSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cream-200 bg-white hover:bg-cream-50 text-xs font-medium text-gray-700 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-forest-700"></i>
+          <span>AI 設定</span>
+        </button>
+        <button id="toggleRoomLockBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cream-200 bg-white hover:bg-cream-50 text-xs font-medium text-gray-700 transition">
+          <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+          <span id="lockRoomLabel">鎖定房間</span>
+        </button>
+        <button id="deleteRoomBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-semibold text-red-700 transition">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">結束並刪除房間</span>
+          <span class="sm:hidden">刪房</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area (Left 70% + Right 30%) -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+      <!-- LEFT WORKSPACE (~70%) -->
+      <section id="leftWorkspace" class="lg:w-[70%] flex flex-col bg-cream-50 border-b lg:border-b-0 lg:border-r border-cream-200 overflow-hidden relative">
+        <!-- Workspace Tabs -->
+        <div class="bg-white border-b border-cream-200 px-4 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-1">
+            <button id="wsTabDocBtn" type="button" class="px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-forest-700 text-forest-800 flex items-center gap-1.5">
+              <i data-lucide="file-search" class="w-4 h-4"></i>
+              <span>同步文件檢視</span>
+            </button>
+            <button id="wsTabNotesBtn" type="button" class="px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 flex items-center gap-1.5">
+              <i data-lucide="file-edit" class="w-4 h-4"></i>
+              <span>共筆討論文件</span>
+            </button>
+          </div>
+          <!-- Sub-toolbar for Doc View -->
+          <div id="docSubToolbar" class="flex items-center gap-1.5 py-1.5">
+            <button id="uploadDocBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cream-200 bg-cream-50 hover:bg-cream-100 text-xs font-medium text-gray-700 transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">上傳文件</span>
+            </button>
+            <button id="embedCloudBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cream-200 bg-cream-50 hover:bg-cream-100 text-xs font-medium text-gray-700 transition">
+              <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">雲端共編</span>
+            </button>
+            <button id="docFullscreenBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cream-200 bg-cream-50 hover:bg-cream-100 text-xs font-medium text-gray-700 transition">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">全螢幕編輯</span>
+            </button>
+          </div>
+          <!-- Sub-toolbar for Notes View -->
+          <div id="notesSubToolbar" class="hidden flex items-center gap-1.5 py-1.5">
+            <button id="importAiToNotesBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-forest-100 bg-forest-50 hover:bg-forest-100 text-xs font-medium text-forest-700 transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">匯入 AI 重點整理</span>
+            </button>
+            <button id="toggleMarkdownPreviewBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cream-200 bg-cream-50 hover:bg-cream-100 text-xs font-medium text-gray-700 transition">
+              <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+              <span id="mdPreviewLabel" class="hidden sm:inline">Markdown 預覽</span>
+            </button>
+            <button id="notesFullscreenBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cream-200 bg-cream-50 hover:bg-cream-100 text-xs font-medium text-gray-700 transition">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">全螢幕</span>
+            </button>
+          </div>
+        </div>
+
+        <input id="docFileInput" type="file" accept=".pdf,image/*,.txt,.md" class="hidden" />
+
+        <!-- TAB A: SYNC DOCUMENT VIEW -->
+        <div id="docPanel" class="flex-1 flex flex-col overflow-hidden pb-16">
+          <!-- Empty State -->
+          <div id="docEmptyState" class="flex-1 flex items-center justify-center p-6">
+            <div class="max-w-lg w-full bg-white rounded-2xl border border-dashed border-cream-300 p-8 text-center space-y-5 shadow-sm">
+              <div class="w-14 h-14 rounded-2xl bg-forest-50 text-forest-700 flex items-center justify-center mx-auto">
+                <i data-lucide="file-up" class="w-7 h-7"></i>
+              </div>
+              <div class="space-y-2">
+                <h3 class="text-base sm:text-lg font-bold text-gray-900">尚未載入討論文件</h3>
+                <p class="text-xs sm:text-sm text-gray-500 leading-relaxed">
+                  支援上傳 PDF、圖片或文字簡報檔進行全員同步翻頁、旋轉與畫筆標註；亦可嵌入 Google 文件／試算表／簡報與 Microsoft 365 共編連結。
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button id="emptyUploadBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                  <i data-lucide="upload" class="w-4 h-4"></i>
+                  <span>上傳 PDF／圖片</span>
+                </button>
+                <button id="emptyCloudBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-cream-200 bg-white hover:bg-cream-50 text-gray-800 text-xs sm:text-sm font-medium transition">
+                  <i data-lucide="cloud" class="w-4 h-4 text-blue-600"></i>
+                  <span>嵌入 Google 共編</span>
+                </button>
+                <button id="loadDemoDeckBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs sm:text-sm font-medium transition">
+                  <i data-lucide="presentation" class="w-4 h-4"></i>
+                  <span>載入示範簡報（快速測試）</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active Document Viewer -->
+          <div id="docActiveViewer" class="hidden flex-1 flex flex-col overflow-hidden">
+            <!-- Viewer Control Bar -->
+            <div class="bg-white/95 border-b border-cream-200 px-3 py-2 flex items-center justify-between gap-2 flex-wrap shrink-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span id="activeDocTitle" class="text-xs font-semibold text-gray-800 truncate max-w-[140px] sm:max-w-[200px]">文件</span>
+                <div id="pageControls" class="flex items-center gap-1 bg-cream-100 rounded-lg p-0.5">
+                  <button id="prevPageBtn" type="button" class="p-1 rounded hover:bg-white text-gray-700 disabled:opacity-40" title="上一頁">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                  </button>
+                  <span id="pageIndicator" class="text-xs font-mono px-1.5 text-gray-700">1 / 1</span>
+                  <button id="nextPageBtn" type="button" class="p-1 rounded hover:bg-white text-gray-700 disabled:opacity-40" title="下一頁">
+                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <button id="rotateDocBtn" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-cream-200 bg-white hover:bg-cream-50 text-xs text-gray-700" title="旋轉 90°">
+                  <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                  <span id="rotationLabel">0°</span>
+                </button>
+                <button id="hostLockPageBtn" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-cream-200 bg-white hover:bg-cream-50 text-xs text-gray-700" title="主持人鎖定控頁">
+                  <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                  <span id="hostLockLabel">控頁未鎖定</span>
+                </button>
+              </div>
+
+              <!-- Annotation Tools -->
+              <div id="annotationToolbar" class="flex items-center gap-1 flex-wrap">
+                <button data-tool="cursor" type="button" class="ann-tool-btn px-2 py-1 rounded-lg bg-forest-700 text-white text-xs font-medium flex items-center gap-1" title="檢視指標">
+                  <i data-lucide="mouse-pointer" class="w-3.5 h-3.5"></i>
+                </button>
+                <button data-tool="pen" type="button" class="ann-tool-btn px-2 py-1 rounded-lg border border-cream-200 bg-white text-gray-700 text-xs font-medium flex items-center gap-1" title="畫筆標註">
+                  <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                </button>
+                <button data-tool="pin" type="button" class="ann-tool-btn px-2 py-1 rounded-lg border border-cream-200 bg-white text-gray-700 text-xs font-medium flex items-center gap-1" title="釘選意見">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+                </button>
+                <input id="penColorPicker" type="color" value="#DC2626" class="w-6 h-6 rounded cursor-pointer border border-cream-200 p-0" title="標註顏色" />
+                <button id="clearAnnBtn" type="button" class="px-2 py-1 rounded-lg border border-cream-200 bg-white hover:bg-red-50 hover:text-red-700 text-xs text-gray-600" title="清除本頁標註">
+                  <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="closeDocBtn" type="button" class="px-2 py-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 text-xs text-red-700 font-medium" title="關閉文件">
+                  關閉
+                </button>
+              </div>
+            </div>
+
+            <!-- Canvas Stage -->
+            <div id="docStage" class="flex-1 overflow-auto p-4 flex items-center justify-center bg-cream-100/70 relative scrollbar-thin">
+              <div id="docCanvasWrapper" class="relative inline-block shadow-lg bg-white rounded-lg overflow-hidden transition-transform duration-200">
+                <canvas id="docRenderCanvas" class="block max-w-full"></canvas>
+                <canvas id="docAnnCanvas" class="absolute inset-0 w-full h-full cursor-crosshair"></canvas>
+                <div id="docPinsLayer" class="absolute inset-0 pointer-events-none"></div>
+              </div>
+              <iframe id="cloudEmbedFrame" class="hidden w-full h-full rounded-xl border border-cream-200 bg-white shadow-sm" allowfullscreen></iframe>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB B: COLLABORATIVE NOTES -->
+        <div id="notesPanel" class="hidden flex-1 flex flex-col overflow-hidden p-4 pb-20">
+          <div class="flex-1 bg-white rounded-2xl border border-cream-200 shadow-sm flex flex-col overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-cream-200 bg-cream-50/70 flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-sm text-gray-900">會議即時共筆文件</span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-forest-50 text-forest-700 border border-forest-100">多人即時同步</span>
+              </div>
+              <span id="notesLastUpdated" class="text-xs text-gray-500">最後更新：尚未編輯</span>
+            </div>
+            <textarea id="collabNotesTextarea" class="flex-1 w-full p-4 text-sm text-gray-800 font-mono leading-relaxed focus:outline-none resize-none scrollbar-thin" placeholder="在此輸入會議共筆（支援 Markdown）..."></textarea>
+            <div id="collabNotesPreview" class="hidden flex-1 w-full p-5 overflow-y-auto markdown-body text-sm scrollbar-thin"></div>
+          </div>
+        </div>
+
+        <!-- Video Preview Strip (above floating bar) -->
+        <div id="videoStripContainer" class="hidden absolute bottom-16 left-4 right-4 z-10 flex items-center gap-2 overflow-x-auto pb-1 pointer-events-auto"></div>
+
+        <!-- Bottom-Left Floating Media & Meeting Control Bar (9 buttons) -->
+        <div class="absolute bottom-3 left-3 right-3 sm:right-auto z-20 flex items-center">
+          <div class="bg-white/95 backdrop-blur border border-cream-200 shadow-lg rounded-2xl px-2 py-1.5 flex items-center gap-1 overflow-x-auto max-w-full scrollbar-thin">
+            <button id="ctrlMicBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-cream-100 text-xs font-medium text-gray-700 transition shrink-0">
+              <i data-lucide="mic-off" class="w-3.5 h-3.5"></i>
+              <span id="ctrlMicLabel">開啟麥克風</span>
+            </button>
+            <div class="relative shrink-0">
+              <button id="ctrlVolBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl hover:bg-cream-100 text-xs font-medium text-gray-700 transition">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                <span id="ctrlVolLabel">聲音 100%</span>
+              </button>
+              <div id="volPopover" class="hidden absolute bottom-11 left-0 bg-white border border-cream-200 shadow-lg rounded-xl p-3 w-40 z-30">
+                <input id="volSlider" type="range" min="0" max="100" value="100" class="w-full accent-forest-700" />
+              </div>
+            </div>
+            <button id="ctrlCamBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-cream-100 text-xs font-medium text-gray-700 transition shrink-0">
+              <i data-lucide="video-off" class="w-3.5 h-3.5"></i>
+              <span id="ctrlCamLabel">開啟視訊</span>
+            </button>
+            <button id="ctrlScreenBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-cream-100 text-xs font-medium text-gray-700 transition shrink-0">
+              <i data-lucide="monitor-up" class="w-3.5 h-3.5"></i>
+              <span>分享螢幕</span>
+            </button>
+            <button id="ctrlHandBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-cream-100 text-xs font-medium text-gray-700 transition shrink-0">
+              <i data-lucide="hand" class="w-3.5 h-3.5"></i>
+              <span>舉手發言</span>
+            </button>
+            <button id="ctrlCollapseVideoBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-cream-100 text-xs font-medium text-gray-700 transition shrink-0">
+              <i data-lucide="panel-bottom-close" class="w-3.5 h-3.5"></i>
+              <span>收合視訊列</span>
+            </button>
+            <button id="ctrlTranscriptBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-cream-100 text-xs font-medium text-gray-700 transition shrink-0">
+              <i data-lucide="captions" class="w-3.5 h-3.5"></i>
+              <span>即時逐字稿</span>
+            </button>
+            <button id="ctrlRecordBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl hover:bg-cream-100 text-xs font-medium text-gray-700 transition shrink-0">
+              <span id="recDot" class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+              <span id="ctrlRecordLabel">會議錄音</span>
+            </button>
+            <button id="ctrlLeaveBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-xs font-semibold text-red-700 transition shrink-0">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              <span>離開會議</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT SIDEBAR (~30%) -->
+      <aside class="lg:w-[30%] bg-white flex flex-col overflow-hidden h-[45vh] lg:h-auto">
+        <!-- 4 Sidebar Tabs -->
+        <div class="grid grid-cols-4 border-b border-cream-200 bg-cream-50/70 shrink-0">
+          <button data-sb-tab="transcript" type="button" class="sb-tab-btn py-2.5 px-2 text-xs font-semibold border-b-2 border-forest-700 text-forest-800 bg-white flex items-center justify-center gap-1">
+            <span>逐字稿</span>
+            <span id="sbTranscriptCount" class="px-1.5 py-0.2 rounded-full bg-forest-50 text-forest-700 text-[10px]">0</span>
+          </button>
+          <button data-sb-tab="summary" type="button" class="sb-tab-btn py-2.5 px-2 text-xs font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 flex items-center justify-center gap-1">
+            <span>重點整理</span>
+          </button>
+          <button data-sb-tab="chat" type="button" class="sb-tab-btn py-2.5 px-2 text-xs font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 flex items-center justify-center gap-1">
+            <span>討論</span>
+            <span id="sbChatCount" class="px-1.5 py-0.2 rounded-full bg-gray-100 text-gray-600 text-[10px]">0</span>
+          </button>
+          <button data-sb-tab="members" type="button" class="sb-tab-btn py-2.5 px-2 text-xs font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 flex items-center justify-center gap-1">
+            <span>與會者</span>
+            <span id="sbMemberCount" class="px-1.5 py-0.2 rounded-full bg-gray-100 text-gray-600 text-[10px]">1</span>
+          </button>
+        </div>
+
+        <!-- SB PANEL 1: TRANSCRIPT -->
+        <div id="sbPanelTranscript" class="sb-panel flex-1 flex flex-col overflow-hidden p-3 gap-2.5">
+          <div class="flex items-center gap-2">
+            <button id="toggleSpeechBtn" type="button" class="flex-1 py-2 px-3 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+              <span id="speechBtnLabel">開啟即時語音逐字稿</span>
+            </button>
+            <select id="speechLangSelect" class="px-2.5 py-2 rounded-xl border border-cream-200 bg-cream-50 text-xs text-gray-700 focus:outline-none">
+              <option value="zh-TW">繁體中文</option>
+              <option value="en-US">English</option>
+              <option value="ja-JP">日本語</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input id="transcriptSearchInput" type="text" placeholder="搜尋逐字稿、單位或姓名..." class="flex-1 px-3 py-1.5 rounded-lg border border-cream-200 bg-cream-50/50 text-xs focus:outline-none focus:ring-1 focus:ring-forest-600" />
+            <select id="transcriptUnitFilter" class="px-2 py-1.5 rounded-lg border border-cream-200 bg-cream-50 text-xs text-gray-700 max-w-[100px]">
+              <option value="ALL">全部</option>
+            </select>
+          </div>
+
+          <!-- Transcript List -->
+          <div id="transcriptList" class="flex-1 overflow-y-auto space-y-2 pr-1 scrollbar-thin">
+            <div class="text-center py-8 text-xs text-gray-400">尚無逐字稿紀錄，可開啟語音辨識或於下方手動補充。</div>
+          </div>
+
+          <!-- Recordings Box -->
+          <div class="border-t border-cream-200 pt-2.5 space-y-2 shrink-0">
+            <div class="flex items-center justify-between">
+              <span id="recordingsHeader" class="text-xs font-semibold text-gray-700">會議錄音檔 (0)</span>
+              <button id="importAudioBtn" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-cream-200 bg-cream-50 hover:bg-cream-100 text-[11px] font-medium text-gray-700">
+                <i data-lucide="upload" class="w-3 h-3"></i>
+                <span>匯入音檔</span>
+              </button>
+              <input id="audioFileInput" type="file" accept="audio/*" class="hidden" />
+            </div>
+            <div id="recordingsList" class="max-h-24 overflow-y-auto space-y-1.5 scrollbar-thin"></div>
+          </div>
+
+          <!-- Manual Transcript Entry -->
+          <form id="manualTranscriptForm" class="flex items-center gap-1.5 pt-1 border-t border-cream-200 shrink-0">
+            <input id="manualTranscriptInput" type="text" placeholder="以 [單位] 名稱 補充逐字稿..." class="flex-1 px-3 py-2 rounded-xl border border-cream-200 bg-cream-50/60 text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-forest-600" />
+            <button type="submit" class="px-3 py-2 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs font-semibold shrink-0">新增</button>
+          </form>
+        </div>
+
+        <!-- SB PANEL 2: AI SUMMARY -->
+        <div id="sbPanelSummary" class="sb-panel hidden flex-1 flex flex-col overflow-hidden p-3 gap-3">
+          <button id="generateSummaryBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span id="summaryBtnLabel">一鍵整理重點（內建智慧規則 · 免費免 Key）</span>
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="summaryImportNotesBtn" type="button" class="py-1.5 px-2.5 rounded-lg border border-cream-200 bg-cream-50 hover:bg-cream-100 text-xs font-medium text-gray-700 flex items-center justify-center gap-1">
+              <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+              <span>匯入共筆文件</span>
+            </button>
+            <button id="exportMdBtn" type="button" class="py-1.5 px-2.5 rounded-lg border border-cream-200 bg-cream-50 hover:bg-cream-100 text-xs font-medium text-gray-700 flex items-center justify-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>匯出完整 .md</span>
+            </button>
+          </div>
+          <div id="summaryOutput" class="flex-1 overflow-y-auto bg-cream-50/60 rounded-xl border border-cream-200 p-3.5 text-xs text-gray-600 markdown-body scrollbar-thin">
+            <p class="text-gray-500 leading-relaxed">
+              點擊上方按鈕後，系統將彙整本場會議的「逐字稿發言」與「共筆討論文件」，自動歸納：
+            </p>
+            <ul class="text-gray-500 mt-2 space-y-1">
+              <li>會議核心摘要與討論脈絡</li>
+              <li>各單位發言統計與立場重點</li>
+              <li>共識與決議事項</li>
+              <li>待辦清單（Action Items）</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- SB PANEL 3: CHAT -->
+        <div id="sbPanelChat" class="sb-panel hidden flex-1 flex flex-col overflow-hidden p-3 gap-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-500">可傳送文字訊息、補充連結或發起投票</span>
+            <button id="newPollBtn" type="button" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-cream-200 bg-cream-50 hover:bg-cream-100 text-[11px] font-medium text-forest-700">
+              <i data-lucide="bar-chart-2" class="w-3 h-3"></i>
+              <span>發起投票</span>
+            </button>
+          </div>
+          <div id="chatMessagesList" class="flex-1 overflow-y-auto space-y-2.5 pr-1 scrollbar-thin">
+            <div class="text-center py-8 text-xs text-gray-400">尚無討論訊息，歡迎開始交流。</div>
+          </div>
+          <form id="chatForm" class="flex items-center gap-1.5 pt-1 border-t border-cream-200 shrink-0">
+            <input id="chatInput" type="text" placeholder="輸入討論訊息..." class="flex-1 px-3 py-2 rounded-xl border border-cream-200 bg-cream-50/60 text-xs focus:bg-white focus:outline-none focus:ring-1 focus:ring-forest-600" />
+            <button type="submit" class="p-2 rounded-xl bg-forest-700 hover:bg-forest-800 text-white shrink-0" title="送出">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+
+        <!-- SB PANEL 4: MEMBERS -->
+        <div id="sbPanelMembers" class="sb-panel hidden flex-1 overflow-y-auto p-3.5 space-y-4 scrollbar-thin">
+          <div class="space-y-2">
+            <h4 id="onlineMembersTitle" class="text-xs font-semibold text-gray-700">目前在線成員 (1)</h4>
+            <div id="onlineMembersList" class="space-y-1.5"></div>
+          </div>
+          <div class="border-t border-cream-200 pt-3 space-y-2">
+            <h4 class="text-xs font-semibold text-gray-700">本次會議簽到紀錄（含所有單位）</h4>
+            <div id="checkInBadgesList" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- AI Settings Modal -->
+  <div id="aiSettingsModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-cream-200 shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-cream-200 flex items-center justify-between">
+        <h3 class="font-bold text-gray-900 text-base flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-forest-700"></i>
+          <span>多模型 AI 引擎自由切換設定</span>
+        </h3>
+        <button data-close-modal="aiSettingsModal" type="button" class="p-1 rounded-lg hover:bg-cream-100 text-gray-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm max-h-[75vh] overflow-y-auto">
+        <div class="space-y-2">
+          <p class="text-xs font-semibold text-forest-700">一、會議重點整理模型（摘要・決議・待辦）</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-gray-600 mb-1">供應商</label>
+              <select id="aiProviderSelect" class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50 text-xs">
+                <option value="builtin">內建智慧規則（免費免 Key）</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="openai">OpenAI</option>
+                <option value="groq">Groq</option>
+                <option value="claude">Anthropic Claude</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-600 mb-1">模型版本</label>
+              <select id="aiModelSelect" class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50 text-xs">
+                <option value="rule-v1">DocMeet 智慧規則引擎</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2 pt-2 border-t border-cream-200">
+          <p class="text-xs font-semibold text-forest-700">二、錄音檔精準轉逐字稿模型（事後轉錄用）</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-gray-600 mb-1">語音轉錄供應商</label>
+              <select id="sttProviderSelect" class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50 text-xs">
+                <option value="webspeech">瀏覽器免費語音辨識</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="openai">OpenAI Whisper</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-gray-600 mb-1">轉錄模型</label>
+              <select id="sttModelSelect" class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50 text-xs">
+                <option value="browser">Web Speech API</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="apiKeyWrapper" class="space-y-1.5 pt-2 border-t border-cream-200">
+          <label id="apiKeyLabel" class="block text-xs font-semibold text-gray-700">API Key（僅存於本機瀏覽器記憶體）</label>
+          <input id="aiApiKeyInput" type="password" placeholder="AIza... / sk-..." class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50 text-xs font-mono" />
+          <p id="aiTestResult" class="text-xs text-gray-500"></p>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-cream-50 border-t border-cream-200 flex items-center justify-between gap-2">
+        <button id="testAiBtn" type="button" class="px-3 py-2 rounded-xl border border-cream-300 bg-white hover:bg-cream-100 text-xs font-medium text-gray-700">測試 AI 連線</button>
+        <div class="flex items-center gap-2">
+          <button data-close-modal="aiSettingsModal" type="button" class="px-3.5 py-2 rounded-xl border border-cream-200 bg-white text-xs font-medium text-gray-600">取消</button>
+          <button id="saveAiBtn" type="button" class="px-4 py-2 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs font-semibold">套用模型設定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cloud Embed Modal -->
+  <div id="cloudEmbedModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-cream-200 shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-cream-200 flex items-center justify-between">
+        <h3 class="font-bold text-gray-900 text-base flex items-center gap-2">
+          <i data-lucide="cloud" class="w-4 h-4 text-blue-600"></i>
+          <span>嵌入 Google／雲端 Office 多人共編</span>
+        </h3>
+        <button data-close-modal="cloudEmbedModal" type="button" class="p-1 rounded-lg hover:bg-cream-100 text-gray-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="space-y-1.5">
+          <p class="text-xs font-semibold text-gray-700">快速建立空白共編檔案</p>
+          <div class="flex flex-wrap gap-2">
+            <a href="https://docs.new" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-medium text-blue-800">開新 Word (docs.new) ↗</a>
+            <a href="https://sheets.new" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-xs font-medium text-emerald-800">開新 Excel (sheets.new) ↗</a>
+            <a href="https://slides.new" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-xs font-medium text-amber-800">開新 PPT (slides.new) ↗</a>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">共用連結（Google 文件／試算表／簡報／OneDrive）</label>
+          <input id="cloudUrlInput" type="url" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">文件顯示名稱（選填）</label>
+          <input id="cloudNameInput" type="text" placeholder="例如：Q4工程進度表、規格書定稿（留空會自動帶入）" class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50 text-xs" />
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+          <strong>多人即時編輯小提醒：</strong>請先將 Google 檔案共用權限設為「知道連結的使用者 → 編輯者」，貼上後全房即會同步切換至該編輯畫面。
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-cream-50 border-t border-cream-200 flex justify-end gap-2">
+        <button data-close-modal="cloudEmbedModal" type="button" class="px-3.5 py-2 rounded-xl border border-cream-200 bg-white text-xs font-medium text-gray-600">取消</button>
+        <button id="confirmCloudEmbedBtn" type="button" class="px-4 py-2 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs font-semibold">嵌入並同步至全房</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Replaces native confirm) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-cream-200 shadow-xl max-w-sm w-full p-5 space-y-4">
+      <h3 id="confirmModalTitle" class="font-bold text-gray-900 text-base">確認操作</h3>
+      <p id="confirmModalMessage" class="text-xs sm:text-sm text-gray-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" type="button" class="px-3.5 py-2 rounded-xl border border-cream-200 bg-white text-xs font-medium text-gray-700">取消</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Poll Modal -->
+  <div id="pollModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-cream-200 shadow-xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="font-bold text-gray-900 text-base">發起即時投票表決</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">表決主題</label>
+          <input id="pollQuestionInput" type="text" placeholder="例如：是否同意依方案 B 辦理變更？" class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50 text-xs" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 mb-1">選項（以逗號分隔）</label>
+          <input id="pollOptionsInput" type="text" value="同意, 保留意見, 建議修正" class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50 text-xs" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button data-close-modal="pollModal" type="button" class="px-3.5 py-2 rounded-xl border border-cream-200 bg-white text-xs font-medium text-gray-700">取消</button>
+        <button id="createPollConfirmBtn" type="button" class="px-4 py-2 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs font-semibold">送出投票</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pin Comment Modal -->
+  <div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-cream-200 shadow-xl max-w-sm w-full p-5 space-y-3">
+      <h3 class="font-bold text-gray-900 text-sm">新增釘選意見</h3>
+      <input id="pinCommentInput" type="text" placeholder="輸入對此處文件的補充意見..." class="w-full px-3 py-2 rounded-xl border border-cream-200 bg-cream-50 text-xs" />
+      <div class="flex justify-end gap-2">
+        <button data-close-modal="pinModal" type="button" class="px-3 py-1.5 rounded-lg border border-cream-200 text-xs">取消</button>
+        <button id="savePinBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-forest-700 text-white text-xs font-semibold">釘選</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Configure PDF.js worker if loaded
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      // -------------------- STORAGE & STATE --------------------
+      const STORAGE_ROOMS_KEY = 'docmeet_rooms_v1';
+      const AI_MODEL_OPTIONS = {
+        builtin: [{ value: 'rule-v1', label: 'DocMeet 智慧規則引擎（免費免 Key）' }],
+        gemini: [
+          { value: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+          { value: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+        ],
+        openai: [
+          { value: 'gpt-4o-mini', label: 'GPT-4o mini' },
+          { value: 'gpt-4o', label: 'GPT-4o' },
+        ],
+        groq: [
+          { value: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B' },
+        ],
+        claude: [
+          { value: 'claude-3-5-sonnet-latest', label: 'Claude 3.5 Sonnet' },
+        ],
+      };
+
+      const state = {
+        currentRoomCode: null,
+        currentUser: null, // { id, unit, name, isHost }
+        room: null,
+        channel: null, // BroadcastChannel
+        peer: null, // PeerJS instance
+        peerConns: new Map(), // peerId -> DataConnection
+        mediaCalls: new Map(),
+        localStream: null,
+        screenStream: null,
+        micEnabled: false,
+        camEnabled: false,
+        handRaised: false,
+        videoCollapsed: false,
+        volume: 100,
+        speechActive: false,
+        recognition: null,
+        mediaRecorder: null,
+        recChunks: [],
+        recordingActive: false,
+        pdfDoc: null,
+        activeDocFileData: null, // in-memory PDF/Image data
+        annTool: 'cursor', // cursor | pen | pin
+        isDrawing: false,
+        lastDrawPos: null,
+        pendingPinPos: null,
+        notesPreviewMode: false,
+        aiConfig: {
+          provider: 'builtin',
+          model: 'rule-v1',
+          sttProvider: 'webspeech',
+          sttModel: 'browser',
+          apiKey: '',
+        },
+      };
+
+      // -------------------- UTILITIES --------------------
+      function $(id) { return document.getElementById(id); }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg, type = 'info') {
+        const container = $('toastContainer');
+        const el = document.createElement('div');
+        const colors = {
+          info: 'bg-gray-900 text-white',
+          success: 'bg-forest-700 text-white',
+          warn: 'bg-amber-600 text-white',
+          error: 'bg-red-600 text-white',
+        };
+        el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-all ${colors[type] || colors.info}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 250);
+        }, 3200);
+      }
+
+      async function sha256(text) {
+        const enc = new TextEncoder().encode(text);
+        const buf = await crypto.subtle.digest('SHA-256', enc);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const pick = (n) => Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+        return `${pick(3)}-${pick(3)}`;
+      }
+
+      function timeAgo(ts) {
+        const diff = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+        if (diff < 1) return '剛剛';
+        if (diff < 60) return `${diff} 分鐘前`;
+        return `${Math.floor(diff / 60)} 小時前`;
+      }
+
+      function formatTime(ts) {
+        const d = new Date(ts);
+        return d.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+
+      function loadAllRooms() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_ROOMS_KEY) || '{}');
+        } catch {
+          return {};
+        }
+      }
+
+      function saveAllRooms(rooms) {
+        try {
+          localStorage.setItem(STORAGE_ROOMS_KEY, JSON.stringify(rooms));
+        } catch (e) {
+          console.warn('localStorage save error:', e);
+        }
+      }
+
+      function saveCurrentRoom() {
+        if (!state.room) return;
+        const rooms = loadAllRooms();
+        rooms[state.room.code] = state.room;
+        saveAllRooms(rooms);
+      }
+
+      function copyToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch {}
+        ta.remove();
+      }
+
+      function openConfirmModal(title, message, onConfirm) {
+        $('confirmModalTitle').textContent = title;
+        $('confirmModalMessage').textContent = message;
+        $('confirmModal').classList.remove('hidden');
+        const okBtn = $('confirmOkBtn');
+        const cancelBtn = $('confirmCancelBtn');
+        const cleanup = () => {
+          $('confirmModal').classList.add('hidden');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+        };
+        okBtn.onclick = () => { cleanup(); onConfirm(); };
+        cancelBtn.onclick = cleanup;
+      }
+
+      // -------------------- LOBBY LOGIC --------------------
+      function renderLobbyRooms() {
+        const rooms = loadAllRooms();
+        const publicRooms = Object.values(rooms)
+          .filter(r => r.isPublic)
+          .sort((a, b) => b.createdAt - a.createdAt);
+
+        $('roomCountBadge').textContent = `${publicRooms.length} 間`;
+        const listEl = $('lobbyRoomsList');
+        if (!publicRooms.length) {
+          listEl.innerHTML = `<div class="text-center py-6 text-xs text-gray-400 bg-cream-50 rounded-xl border border-dashed border-cream-200">目前尚無公開會議室，請於右側建立新會議室。</div>`;
+          return;
+        }
+        listEl.innerHTML = publicRooms.map(r => {
+          const memberCount = (r.members || []).length;
+          const statusText = memberCount > 0 ? `${memberCount} 人在線` : '無人・暫存中';
+          const statusCls = memberCount > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200';
+          return `
+            <button type="button" data-pick-room="${escapeHtml(r.code)}" class="w-full text-left p-3.5 rounded-xl border border-cream-200 hover:border-forest-600 hover:bg-forest-50/30 transition flex items-center justify-between gap-3">
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-semibold text-sm text-gray-900 truncate">${escapeHtml(r.name)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-medium border ${statusCls}">${statusText}</span>
+                </div>
+                <p class="text-xs text-gray-500 truncate">主持人：[${escapeHtml(r.hostUnit)}] ${escapeHtml(r.hostName)} · ${timeAgo(r.createdAt)}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-cream-100 border border-cream-300 font-mono text-xs font-bold text-gray-800 shrink-0">${escapeHtml(r.code)}</span>
+            </button>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-pick-room]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            switchLobbyTab('join');
+            $('joinRoomCode').value = btn.getAttribute('data-pick-room');
+            $('joinRoomPass').focus();
+            showToast(`已帶入會議室代碼 ${$('joinRoomCode').value}`, 'info');
+          });
+        });
+      }
+
+      function switchLobbyTab(tab) {
+        if (tab === 'create') {
+          $('tabCreateBtn').className = 'py-3.5 px-4 text-sm font-semibold border-b-2 border-forest-700 text-forest-800 bg-white transition';
+          $('tabJoinBtn').className = 'py-3.5 px-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 transition';
+          $('createRoomForm').classList.remove('hidden');
+          $('joinRoomForm').classList.add('hidden');
+        } else {
+          $('tabJoinBtn').className = 'py-3.5 px-4 text-sm font-semibold border-b-2 border-forest-700 text-forest-800 bg-white transition';
+          $('tabCreateBtn').className = 'py-3.5 px-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 transition';
+          $('joinRoomForm').classList.remove('hidden');
+          $('createRoomForm').classList.add('hidden');
+        }
+      }
+
+      $('tabCreateBtn').addEventListener('click', () => switchLobbyTab('create'));
+      $('tabJoinBtn').addEventListener('click', () => switchLobbyTab('join'));
+      $('refreshRoomsBtn').addEventListener('click', () => {
+        renderLobbyRooms();
+        showToast('已更新會議室清單', 'info');
+      });
+
+      $('createRoomForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = $('createRoomName').value.trim() || '跨單位同步討論會議';
+        const pass = $('createRoomPass').value;
+        const unit = $('createUserUnit').value.trim();
+        const userName = $('createUserName').value.trim();
+        const isPublic = $('createRoomPublic').checked;
+        if (pass.length < 4) return showToast('密碼至少需要 4 碼', 'error');
+
+        const code = generateRoomCode();
+        const passHash = await sha256(pass);
+        const userId = 'u_' + Math.random().toString(36).slice(2, 9);
+        const member = { id: userId, unit, name: userName, isHost: true, handRaised: false, mic: false };
+
+        const room = {
+          code,
+          name,
+          passHash,
+          isPublic,
+          locked: false,
+          hostUnit: unit,
+          hostName: userName,
+          createdAt: Date.now(),
+          members: [member],
+          checkIns: [`[${unit}] ${userName}`],
+          notes: `# ${name}\n\n## 會議議程\n1. 議題確認與背景說明\n2. 跨單位意見交流\n3. 決議與後續分工\n\n## 討論筆記\n- \n`,
+          notesUpdatedBy: `[${unit}] ${userName}`,
+          transcripts: [],
+          chats: [],
+          recordings: [],
+          docState: {
+            type: 'none', // none | demo | pdf | image | cloud
+            title: '',
+            page: 1,
+            totalPages: 1,
+            rotation: 0,
+            hostLocked: false,
+            cloudUrl: '',
+            annotations: {}, // page -> strokes[]
+            pins: {}, // page -> pins[]
+          },
+        };
+
+        const rooms = loadAllRooms();
+        rooms[code] = room;
+        saveAllRooms(rooms);
+
+        enterRoom(room, member);
+      });
+
+      $('joinRoomForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = $('joinRoomCode').value.trim().toUpperCase();
+        const pass = $('joinRoomPass').value;
+        const unit = $('joinUserUnit').value.trim();
+        const userName = $('joinUserName').value.trim();
+        const rooms = loadAllRooms();
+        const room = rooms[code];
+        if (!room) return showToast(`找不到代碼為 ${code} 的會議室（若為主辦人遠端建立，請確認主辦人在線）`, 'error');
+        if (room.locked) return showToast('此會議室目前已由主持人鎖定，暫時無法加入', 'warn');
+
+        const passHash = await sha256(pass);
+        if (passHash !== room.passHash) return showToast('房間密碼錯誤，請重新確認', 'error');
+
+        const userId = 'u_' + Math.random().toString(36).slice(2, 9);
+        const member = { id: userId, unit, name: userName, isHost: false, handRaised: false, mic: false };
+        room.members = room.members || [];
+        room.members.push(member);
+        const tag = `[${unit}] ${userName}`;
+        room.checkIns = room.checkIns || [];
+        if (!room.checkIns.includes(tag)) room.checkIns.push(tag);
+        saveAllRooms(rooms);
+
+        enterRoom(room, member);
+      });
+
+      // -------------------- ROOM & SYNC ENGINE --------------------
+      function enterRoom(room, member) {
+        state.room = room;
+        state.currentRoomCode = room.code;
+        state.currentUser = member;
+
+        try {
+          window.location.hash = `room=${room.code}`;
+        } catch {}
+
+        $('lobbyView').classList.add('hidden');
+        $('roomView').classList.remove('hidden');
+
+        $('roomTitleDisplay').textContent = room.name;
+        $('roomCodeDisplay').textContent = room.code;
+        $('currentUserText').textContent = `${member.unit} · ${member.name}`;
+
+        // Init notes
+        $('collabNotesTextarea').value = room.notes || '';
+        $('notesLastUpdated').textContent = `最後更新：${room.notesUpdatedBy || '系統範本'}`;
+
+        // Setup BroadcastChannel (same-browser multi-tab real-time sync)
+        if (state.channel) state.channel.close();
+        if ('BroadcastChannel' in window) {
+          state.channel = new BroadcastChannel(`docmeet_room_${room.code}`);
+          state.channel.onmessage = (ev) => handleSyncMessage(ev.data);
+        }
+
+        // Setup PeerJS (optional P2P cross-device sync for GitHub Pages)
+        initPeerSync(room.code, member.isHost);
+
+        broadcastSync({ type: 'MEMBER_JOIN', member, checkIns: room.checkIns });
+        renderAllRoomUI();
+        showToast(`已進入會議室「${room.name}」`, 'success');
+      }
+
+      function initPeerSync(code, isHost) {
+        if (!window.Peer) {
+          $('connStatusText').textContent = '本機分頁同步';
+          return;
+        }
+        try {
+          const peerId = isHost ? `docmeet-${code}-host` : undefined;
+          const peer = new Peer(peerId, { debug: 0 });
+          state.peer = peer;
+
+          peer.on('open', () => {
+            $('connStatusText').textContent = isHost ? 'P2P 主機已就緒' : 'P2P 已連線';
+            if (!isHost) {
+              const conn = peer.connect(`docmeet-${code}-host`);
+              setupPeerConn(conn);
+            }
+          });
+
+          peer.on('connection', (conn) => {
+            setupPeerConn(conn);
+          });
+
+          peer.on('error', () => {
+            $('connStatusText').textContent = '本機分頁同步';
+          });
+        } catch {
+          $('connStatusText').textContent = '本機分頁同步';
+        }
+      }
+
+      function setupPeerConn(conn) {
+        conn.on('open', () => {
+          state.peerConns.set(conn.peer, conn);
+          if (state.currentUser && state.currentUser.isHost && state.room) {
+            conn.send({ type: 'FULL_STATE', room: state.room });
+          }
+        });
+        conn.on('data', (data) => handleSyncMessage(data));
+        conn.on('close', () => state.peerConns.delete(conn.peer));
+      }
+
+      function broadcastSync(payload) {
+        if (state.channel) {
+          try { state.channel.postMessage(payload); } catch {}
+        }
+        state.peerConns.forEach(conn => {
+          if (conn.open) {
+            try { conn.send(payload); } catch {}
+          }
+        });
+      }
+
+      function handleSyncMessage(msg) {
+        if (!state.room || !msg) return;
+        switch (msg.type) {
+          case 'FULL_STATE':
+            state.room = msg.room;
+            saveCurrentRoom();
+            renderAllRoomUI();
+            break;
+          case 'MEMBER_JOIN':
+            if (!state.room.members.some(m => m.id === msg.member.id)) {
+              state.room.members.push(msg.member);
+            }
+            if (msg.checkIns) state.room.checkIns = msg.checkIns;
+            saveCurrentRoom();
+            renderMembers();
+            break;
+          case 'MEMBER_UPDATE':
+            state.room.members = msg.members;
+            saveCurrentRoom();
+            renderMembers();
+            break;
+          case 'NOTES_UPDATE':
+            state.room.notes = msg.notes;
+            state.room.notesUpdatedBy = msg.updatedBy;
+            $('collabNotesTextarea').value = msg.notes;
+            $('notesLastUpdated').textContent = `最後更新：${msg.updatedBy}`;
+            if (state.notesPreviewMode) renderNotesPreview();
+            saveCurrentRoom();
+            break;
+          case 'TRANSCRIPT_ADD':
+            state.room.transcripts.push(msg.item);
+            saveCurrentRoom();
+            renderTranscripts();
+            break;
+          case 'CHAT_ADD':
+            state.room.chats.push(msg.item);
+            saveCurrentRoom();
+            renderChats();
+            break;
+          case 'CHAT_VOTE':
+            const poll = state.room.chats.find(c => c.id === msg.pollId);
+            if (poll && poll.poll) {
+              poll.poll.votes = msg.votes;
+              saveCurrentRoom();
+              renderChats();
+            }
+            break;
+          case 'DOC_STATE':
+            state.room.docState = msg.docState;
+            saveCurrentRoom();
+            renderDocStage();
+            break;
+          case 'ROOM_LOCK':
+            state.room.locked = msg.locked;
+            saveCurrentRoom();
+            updateLockButtonUI();
+            break;
+          case 'ROOM_DELETED':
+            showToast('主持人已結束並刪除本會議室', 'warn');
+            leaveRoomCleanup(true);
+            break;
+        }
+      }
+
+      function renderAllRoomUI() {
+        renderMembers();
+        renderTranscripts();
+        renderRecordings();
+        renderChats();
+        renderDocStage();
+        updateLockButtonUI();
+        if (state.notesPreviewMode) renderNotesPreview();
+      }
+
+      // -------------------- TOP BAR ACTIONS --------------------
+      $('copyCodeBtn').addEventListener('click', () => {
+        copyToClipboard(state.room.code);
+        showToast(`已複製房間代碼：${state.room.code}`, 'success');
+      });
+
+      $('copyInviteLinkBtn').addEventListener('click', () => {
+        const url = `${window.location.origin}${window.location.pathname}#room=${state.room.code}`;
+        copyToClipboard(url);
+        showToast('已複製邀請連結', 'success');
+      });
+
+      function updateLockButtonUI() {
+        if (!state.room) return;
+        $('lockRoomLabel').textContent = state.room.locked ? '已鎖定房間' : '鎖定房間';
+      }
+
+      $('toggleRoomLockBtn').addEventListener('click', () => {
+        if (!state.currentUser.isHost) return showToast('僅主持人可切換房間鎖定狀態', 'warn');
+        state.room.locked = !state.room.locked;
+        saveCurrentRoom();
+        updateLockButtonUI();
+        broadcastSync({ type: 'ROOM_LOCK', locked: state.room.locked });
+        showToast(state.room.locked ? '已鎖定房間，新成員暫無法加入' : '已解除房間鎖定', 'info');
+      });
+
+      $('deleteRoomBtn').addEventListener('click', () => {
+        if (!state.currentUser.isHost) return showToast('僅主持人可結束並刪除房間', 'warn');
+        openConfirmModal('結束並刪除房間', '確定要結束會議並永久刪除本房間的所有紀錄嗎？此動作無法復原。', () => {
+          const rooms = loadAllRooms();
+          delete rooms[state.room.code];
+          saveAllRooms(rooms);
+          broadcastSync({ type: 'ROOM_DELETED' });
+          leaveRoomCleanup(false);
+          showToast('會議室已結束並刪除', 'info');
+        });
+      });
+
+      function leaveRoomCleanup(keepRoomInStorage = true) {
+        if (keepRoomInStorage && state.room && state.currentUser) {
+          state.room.members = state.room.members.filter(m => m.id !== state.currentUser.id);
+          saveCurrentRoom();
+          broadcastSync({ type: 'MEMBER_UPDATE', members: state.room.members });
+        }
+        if (state.channel) { state.channel.close(); state.channel = null; }
+        if (state.peer) { state.peer.destroy(); state.peer = null; }
+        if (state.localStream) {
+          state.localStream.getTracks().forEach(t => t.stop());
+          state.localStream = null;
+        }
+        if (state.screenStream) {
+          state.screenStream.getTracks().forEach(t => t.stop());
+          state.screenStream = null;
+        }
+        if (state.recognition && state.speechActive) {
+          try { state.recognition.stop(); } catch {}
+        }
+        state.room = null;
+        state.currentUser = null;
+        state.currentRoomCode = null;
+        $('roomView').classList.add('hidden');
+        $('lobbyView').classList.remove('hidden');
+        renderLobbyRooms();
+      }
+
+      // -------------------- LEFT WORKSPACE TABS --------------------
+      function switchWorkspaceTab(tab) {
+        if (tab === 'doc') {
+          $('wsTabDocBtn').className = 'px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-forest-700 text-forest-800 flex items-center gap-1.5';
+          $('wsTabNotesBtn').className = 'px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 flex items-center gap-1.5';
+          $('docPanel').classList.remove('hidden');
+          $('notesPanel').classList.add('hidden');
+          $('docSubToolbar').classList.remove('hidden');
+          $('notesSubToolbar').classList.add('hidden');
+        } else {
+          $('wsTabNotesBtn').className = 'px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-forest-700 text-forest-800 flex items-center gap-1.5';
+          $('wsTabDocBtn').className = 'px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 flex items-center gap-1.5';
+          $('notesPanel').classList.remove('hidden');
+          $('docPanel').classList.add('hidden');
+          $('notesSubToolbar').classList.remove('hidden');
+          $('docSubToolbar').classList.add('hidden');
+        }
+      }
+
+      $('wsTabDocBtn').addEventListener('click', () => switchWorkspaceTab('doc'));
+      $('wsTabNotesBtn').addEventListener('click', () => switchWorkspaceTab('notes'));
+
+      function toggleFullscreen(el) {
+        if (!document.fullscreenElement) {
+          el.requestFullscreen?.().catch(() => showToast('目前瀏覽器視窗不支援全螢幕', 'warn'));
+        } else {
+          document.exitFullscreen?.();
+        }
+      }
+      $('docFullscreenBtn').addEventListener('click', () => toggleFullscreen($('leftWorkspace')));
+      $('notesFullscreenBtn').addEventListener('click', () => toggleFullscreen($('leftWorkspace')));
+
+      // -------------------- DOCUMENT VIEWER & ANNOTATIONS --------------------
+      const DEMO_SLIDES = [
+        { title: '第一工務所 · 跨單位協商會議簡報', subtitle: 'DocMeet 示範簡報（1 / 4）', bullets: ['目的：確認管線遷移時程與交通維持計畫', '主辦單位：第一工務所', '協辦單位：交通局、自來水公司、台電公司'] },
+        { title: '工區範圍與施工階段劃分', subtitle: '施工動線與交通影響評估（2 / 4）', bullets: ['第一階段：北側人行道管線試挖（預計 14 工作天）', '第二階段：主幹道夜間分段銑鋪（22:00 - 06:00）', '同步需求：請各管線單位於本週五前確認圖資'] },
+        { title: '待協調事項與風險控管', subtitle: '跨單位界面確認（3 / 4）', bullets: ['1. 既有自來水幹管深度與設計高程衝突點確認', '2. 路口號誌纜線臨時改道配置', '3. 施工期間公車站牌臨時遷移公告'] },
+        { title: '結論與後續分工時程', subtitle: '行動項目追蹤（4 / 4）', bullets: ['會後 3 日內：產出修正版交維計畫', '下週三 14:00：現地會勘複檢', '本次簡報支援同步翻頁、旋轉、畫筆標註與釘選意見'] },
+      ];
+
+      function triggerFileUpload() {
+        $('docFileInput').click();
+      }
+      $('uploadDocBtn').addEventListener('click', triggerFileUpload);
+      $('emptyUploadBtn').addEventListener('click', triggerFileUpload);
+
+      $('docFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const ds = state.room.docState;
+        ds.page = 1;
+        ds.rotation = 0;
+        ds.annotations = {};
+        ds.pins = {};
+        ds.title = file.name;
+
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          if (!window.pdfjsLib) return showToast('PDF 解析元件尚未載入完成', 'error');
+          const buf = await file.arrayBuffer();
+          state.pdfDoc = await pdfjsLib.getDocument({ data: buf }).promise;
+          ds.type = 'pdf';
+          ds.totalPages = state.pdfDoc.numPages;
+        } else if (file.type.startsWith('image/')) {
+          const url = await new Promise(res => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.readAsDataURL(file);
+          });
+          state.activeDocFileData = url;
+          ds.type = 'image';
+          ds.totalPages = 1;
+        } else {
+          const txt = await file.text();
+          state.activeDocFileData = txt;
+          ds.type = 'text';
+          ds.totalPages = 1;
+        }
+        saveCurrentRoom();
+        broadcastSync({ type: 'DOC_STATE', docState: ds });
+        renderDocStage();
+        showToast(`已載入文件「${file.name}」`, 'success');
+        e.target.value = '';
+      });
+
+      $('loadDemoDeckBtn').addEventListener('click', () => {
+        const ds = state.room.docState;
+        ds.type = 'demo';
+        ds.title = '示範簡報：跨單位協商會議';
+        ds.page = 1;
+        ds.totalPages = DEMO_SLIDES.length;
+        ds.rotation = 0;
+        ds.annotations = {};
+        ds.pins = {};
+        saveCurrentRoom();
+        broadcastSync({ type: 'DOC_STATE', docState: ds });
+        renderDocStage();
+        showToast('已載入示範簡報，可測試同步翻頁與畫筆標註', 'success');
+      });
+
+      function renderDocStage() {
+        if (!state.room) return;
+        const ds = state.room.docState;
+        if (!ds || ds.type === 'none') {
+          $('docEmptyState').classList.remove('hidden');
+          $('docActiveViewer').classList.add('hidden');
+          return;
+        }
+        $('docEmptyState').classList.add('hidden');
+        $('docActiveViewer').classList.remove('hidden');
+        $('activeDocTitle').textContent = ds.title || '同步文件';
+        $('pageIndicator').textContent = `${ds.page} / ${ds.totalPages}`;
+        $('rotationLabel').textContent = `${ds.rotation}°`;
+        $('hostLockLabel').textContent = ds.hostLocked ? '主持人已鎖定控頁' : '控頁未鎖定';
+
+        const wrapper = $('docCanvasWrapper');
+        const iframe = $('cloudEmbedFrame');
+
+        if (ds.type === 'cloud') {
+          wrapper.classList.add('hidden');
+          $('pageControls').classList.add('hidden');
+          $('annotationToolbar').classList.add('hidden');
+          iframe.classList.remove('hidden');
+          if (iframe.src !== ds.cloudUrl) iframe.src = ds.cloudUrl;
+          return;
+        }
+
+        iframe.classList.add('hidden');
+        wrapper.classList.remove('hidden');
+        $('pageControls').classList.remove('hidden');
+        $('annotationToolbar').classList.remove('hidden');
+
+        if (ds.type === 'demo') {
+          drawDemoSlide(ds.page, ds.rotation);
+        } else if (ds.type === 'pdf' && state.pdfDoc) {
+          drawPdfPage(ds.page, ds.rotation);
+        } else if (ds.type === 'image' && state.activeDocFileData) {
+          drawImageDoc(state.activeDocFileData, ds.rotation);
+        } else if (ds.type === 'text' && state.activeDocFileData) {
+          drawTextDoc(state.activeDocFileData, ds.rotation);
+        }
+      }
+
+      function setupAnnCanvasSize(w, h) {
+        const ann = $('docAnnCanvas');
+        ann.width = w;
+        ann.height = h;
+        redrawAnnotations();
+      }
+
+      function drawDemoSlide(page, rotation) {
+        const slide = DEMO_SLIDES[page - 1] || DEMO_SLIDES[0];
+        const canvas = $('docRenderCanvas');
+        const ctx = canvas.getContext('2d');
+        const w = 800, h = 480;
+        canvas.width = rotation % 180 === 0 ? w : h;
+        canvas.height = rotation % 180 === 0 ? h : w;
+
+        ctx.save();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate((rotation * Math.PI) / 180);
+        ctx.translate(-w / 2, -h / 2);
+
+        // Header bar
+        ctx.fillStyle = '#134E46';
+        ctx.fillRect(0, 0, w, 92);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 26px "Noto Sans TC", sans-serif';
+        ctx.fillText(slide.title, 40, 48);
+        ctx.fillStyle = '#A7F3D0';
+        ctx.font = '14px "Noto Sans TC", sans-serif';
+        ctx.fillText(slide.subtitle, 40, 74);
+
+        // Bullets
+        ctx.fillStyle = '#1F2937';
+        ctx.font = '20px "Noto Sans TC", sans-serif';
+        slide.bullets.forEach((b, i) => {
+          const y = 160 + i * 68;
+          ctx.fillStyle = '#176156';
+          ctx.beginPath();
+          ctx.arc(50, y - 6, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1F2937';
+          ctx.fillText(b, 72, y);
+        });
+
+        // Footer
+        ctx.fillStyle = '#9CA3AF';
+        ctx.font = '12px sans-serif';
+        ctx.fillText(`DocMeet 會議同步室 · Page ${page}/${DEMO_SLIDES.length}`, 40, h - 24);
+        ctx.restore();
+
+        setupAnnCanvasSize(canvas.width, canvas.height);
+      }
+
+      async function drawPdfPage(pageNum, rotation) {
+        try {
+          const page = await state.pdfDoc.getPage(pageNum);
+          const viewport = page.getViewport({ scale: 1.35, rotation });
+          const canvas = $('docRenderCanvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+          setupAnnCanvasSize(canvas.width, canvas.height);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      function drawImageDoc(dataUrl, rotation) {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = $('docRenderCanvas');
+          const maxW = 820;
+          const scale = Math.min(1, maxW / img.width);
+          const w = img.width * scale;
+          const h = img.height * scale;
+          canvas.width = rotation % 180 === 0 ? w : h;
+          canvas.height = rotation % 180 === 0 ? h : w;
+          const ctx = canvas.getContext('2d');
+          ctx.save();
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate((rotation * Math.PI) / 180);
+          ctx.drawImage(img, -w / 2, -h / 2, w, h);
+          ctx.restore();
+          setupAnnCanvasSize(canvas.width, canvas.height);
+        };
+        img.src = dataUrl;
+      }
+
+      function drawTextDoc(txt, rotation) {
+        const canvas = $('docRenderCanvas');
+        canvas.width = 760;
+        canvas.height = 520;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#1F2937';
+        ctx.font = '15px monospace';
+        const lines = txt.split('\n').slice(0, 22);
+        lines.forEach((line, i) => ctx.fillText(line.slice(0, 82), 28, 40 + i * 22));
+        setupAnnCanvasSize(canvas.width, canvas.height);
+      }
+
+      function canControlDoc() {
+        const ds = state.room.docState;
+        if (ds.hostLocked && !state.currentUser.isHost) {
+          showToast('主持人已鎖定控頁，目前僅主持人可翻頁與旋轉', 'warn');
+          return false;
+        }
+        return true;
+      }
+
+      $('prevPageBtn').addEventListener('click', () => {
+        if (!canControlDoc()) return;
+        const ds = state.room.docState;
+        if (ds.page > 1) {
+          ds.page--;
+          saveCurrentRoom();
+          broadcastSync({ type: 'DOC_STATE', docState: ds });
+          renderDocStage();
+        }
+      });
+
+      $('nextPageBtn').addEventListener('click', () => {
+        if (!canControlDoc()) return;
+        const ds = state.room.docState;
+        if (ds.page < ds.totalPages) {
+          ds.page++;
+          saveCurrentRoom();
+          broadcastSync({ type: 'DOC_STATE', docState: ds });
+          renderDocStage();
+        }
+      });
+
+      $('rotateDocBtn').addEventListener('click', () => {
+        if (!canControlDoc()) return;
+        const ds = state.room.docState;
+        ds.rotation = (ds.rotation + 90) % 360;
+        saveCurrentRoom();
+        broadcastSync({ type: 'DOC_STATE', docState: ds });
+        renderDocStage();
+      });
+
+      $('hostLockPageBtn').addEventListener('click', () => {
+        if (!state.currentUser.isHost) return showToast('僅主持人可鎖定控頁', 'warn');
+        const ds = state.room.docState;
+        ds.hostLocked = !ds.hostLocked;
+        saveCurrentRoom();
+        broadcastSync({ type: 'DOC_STATE', docState: ds });
+        renderDocStage();
+      });
+
+      $('closeDocBtn').addEventListener('click', () => {
+        state.room.docState = { type: 'none', title: '', page: 1, totalPages: 1, rotation: 0, hostLocked: false, cloudUrl: '', annotations: {}, pins: {} };
+        $('cloudEmbedFrame').src = 'about:blank';
+        saveCurrentRoom();
+        broadcastSync({ type: 'DOC_STATE', docState: state.room.docState });
+        renderDocStage();
+      });
+
+      // Annotation Drawing & Pins
+      document.querySelectorAll('.ann-tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.annTool = btn.getAttribute('data-tool');
+          document.querySelectorAll('.ann-tool-btn').forEach(b => {
+            b.className = 'ann-tool-btn px-2 py-1 rounded-lg border border-cream-200 bg-white text-gray-700 text-xs font-medium flex items-center gap-1';
+          });
+          btn.className = 'ann-tool-btn px-2 py-1 rounded-lg bg-forest-700 text-white text-xs font-medium flex items-center gap-1';
+        });
+      });
+
+      function getCanvasPoint(e) {
+        const canvas = $('docAnnCanvas');
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+          x: (e.clientX - rect.left) * scaleX,
+          y: (e.clientY - rect.top) * scaleY,
+          rx: (e.clientX - rect.left) / rect.width,
+          ry: (e.clientY - rect.top) / rect.height,
+        };
+      }
+
+      $('docAnnCanvas').addEventListener('pointerdown', (e) => {
+        const pt = getCanvasPoint(e);
+        if (state.annTool === 'pin') {
+          state.pendingPinPos = { rx: pt.rx, ry: pt.ry };
+          $('pinCommentInput').value = '';
+          $('pinModal').classList.remove('hidden');
+          $('pinCommentInput').focus();
+          return;
+        }
+        if (state.annTool !== 'pen') return;
+        state.isDrawing = true;
+        state.lastDrawPos = pt;
+        const ds = state.room.docState;
+        const pKey = String(ds.page);
+        ds.annotations[pKey] = ds.annotations[pKey] || [];
+        ds.annotations[pKey].push({ color: $('penColorPicker').value, points: [[pt.x, pt.y]] });
+      });
+
+      $('docAnnCanvas').addEventListener('pointermove', (e) => {
+        if (!state.isDrawing || state.annTool !== 'pen') return;
+        const pt = getCanvasPoint(e);
+        const ds = state.room.docState;
+        const pKey = String(ds.page);
+        const strokes = ds.annotations[pKey];
+        const current = strokes[strokes.length - 1];
+        current.points.push([pt.x, pt.y]);
+        redrawAnnotations();
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (!state.isDrawing) return;
+        state.isDrawing = false;
+        saveCurrentRoom();
+        broadcastSync({ type: 'DOC_STATE', docState: state.room.docState });
+      });
+
+      $('savePinBtn').addEventListener('click', () => {
+        const text = $('pinCommentInput').value.trim();
+        if (!text || !state.pendingPinPos) return;
+        const ds = state.room.docState;
+        const pKey = String(ds.page);
+        ds.pins[pKey] = ds.pins[pKey] || [];
+        ds.pins[pKey].push({
+          rx: state.pendingPinPos.rx,
+          ry: state.pendingPinPos.ry,
+          author: `[${state.currentUser.unit}] ${state.currentUser.name}`,
+          text,
+        });
+        $('pinModal').classList.add('hidden');
+        saveCurrentRoom();
+        broadcastSync({ type: 'DOC_STATE', docState: ds });
+        redrawAnnotations();
+      });
+
+      $('clearAnnBtn').addEventListener('click', () => {
+        const ds = state.room.docState;
+        const pKey = String(ds.page);
+        ds.annotations[pKey] = [];
+        ds.pins[pKey] = [];
+        saveCurrentRoom();
+        broadcastSync({ type: 'DOC_STATE', docState: ds });
+        redrawAnnotations();
+      });
+
+      function redrawAnnotations() {
+        const canvas = $('docAnnCanvas');
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const ds = state.room?.docState;
+        if (!ds) return;
+        const pKey = String(ds.page);
+        const strokes = ds.annotations?.[pKey] || [];
+        strokes.forEach(s => {
+          if (s.points.length < 2) return;
+          ctx.strokeStyle = s.color || '#DC2626';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(s.points[0][0], s.points[0][1]);
+          for (let i = 1; i < s.points.length; i++) ctx.lineTo(s.points[i][0], s.points[i][1]);
+          ctx.stroke();
+        });
+
+        const pinsLayer = $('docPinsLayer');
+        const pins = ds.pins?.[pKey] || [];
+        pinsLayer.innerHTML = pins.map((p, idx) => `
+          <div style="left:${p.rx * 100}%;top:${p.ry * 100}%" class="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-auto group">
+            <div class="w-6 h-6 rounded-full bg-amber-500 text-white text-[11px] font-bold flex items-center justify-center shadow cursor-pointer border-2 border-white">${idx + 1}</div>
+            <div class="hidden group-hover:block absolute left-7 top-0 w-48 bg-gray-900 text-white text-[11px] rounded-lg p-2 shadow-lg z-30">
+              <div class="font-semibold text-amber-300">${escapeHtml(p.author)}</div>
+              <div>${escapeHtml(p.text)}</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // -------------------- CLOUD EMBED --------------------
+      $('embedCloudBtn').addEventListener('click', () => $('cloudEmbedModal').classList.remove('hidden'));
+      $('emptyCloudBtn').addEventListener('click', () => $('cloudEmbedModal').classList.remove('hidden'));
+
+      $('confirmCloudEmbedBtn').addEventListener('click', () => {
+        let url = $('cloudUrlInput').value.trim();
+        if (!url) return showToast('請輸入共用連結', 'warn');
+        const name = $('cloudNameInput').value.trim() || '雲端多人共編文件';
+        const ds = state.room.docState;
+        ds.type = 'cloud';
+        ds.title = name;
+        ds.cloudUrl = url;
+        $('cloudEmbedModal').classList.add('hidden');
+        saveCurrentRoom();
+        broadcastSync({ type: 'DOC_STATE', docState: ds });
+        renderDocStage();
+        showToast('已嵌入雲端共編文件並同步至全房', 'success');
+      });
+
+      // -------------------- COLLABORATIVE NOTES --------------------
+      $('collabNotesTextarea').addEventListener('input', (e) => {
+        const val = e.target.value;
+        const by = `[${state.currentUser.unit}] ${state.currentUser.name}`;
+        state.room.notes = val;
+        state.room.notesUpdatedBy = by;
+        $('notesLastUpdated').textContent = `最後更新：${by}`;
+        saveCurrentRoom();
+        broadcastSync({ type: 'NOTES_UPDATE', notes: val, updatedBy: by });
+      });
+
+      function renderNotesPreview() {
+        const md = state.room?.notes || '';
+        $('collabNotesPreview').innerHTML = window.marked ? marked.parse(md) : escapeHtml(md);
+      }
+
+      $('toggleMarkdownPreviewBtn').addEventListener('click', () => {
+        state.notesPreviewMode = !state.notesPreviewMode;
+        if (state.notesPreviewMode) {
+          renderNotesPreview();
+          $('collabNotesTextarea').classList.add('hidden');
+          $('collabNotesPreview').classList.remove('hidden');
+          $('mdPreviewLabel').textContent = '返回編輯';
+        } else {
+          $('collabNotesPreview').classList.add('hidden');
+          $('collabNotesTextarea').classList.remove('hidden');
+          $('mdPreviewLabel').textContent = 'Markdown 預覽';
+        }
+      });
+
+      // -------------------- SIDEBAR TABS --------------------
+      document.querySelectorAll('.sb-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-sb-tab');
+          document.querySelectorAll('.sb-tab-btn').forEach(b => {
+            b.className = 'sb-tab-btn py-2.5 px-2 text-xs font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-800 flex items-center justify-center gap-1';
+          });
+          btn.className = 'sb-tab-btn py-2.5 px-2 text-xs font-semibold border-b-2 border-forest-700 text-forest-800 bg-white flex items-center justify-center gap-1';
+          document.querySelectorAll('.sb-panel').forEach(p => p.classList.add('hidden'));
+          const map = { transcript: 'sbPanelTranscript', summary: 'sbPanelSummary', chat: 'sbPanelChat', members: 'sbPanelMembers' };
+          $(map[target]).classList.remove('hidden');
+        });
+      });
+
+      // -------------------- TRANSCRIPTS & RECORDINGS --------------------
+      function addTranscriptItem(text, source = '語音辨識') {
+        if (!text.trim() || !state.room) return;
+        const item = {
+          id: 'tr_' + Date.now() + Math.random().toString(36).slice(2, 5),
+          unit: state.currentUser.unit,
+          name: state.currentUser.name,
+          text: text.trim(),
+          source,
+          ts: Date.now(),
+        };
+        state.room.transcripts.push(item);
+        saveCurrentRoom();
+        broadcastSync({ type: 'TRANSCRIPT_ADD', item });
+        renderTranscripts();
+      }
+
+      function renderTranscripts() {
+        if (!state.room) return;
+        const list = state.room.transcripts || [];
+        $('sbTranscriptCount').textContent = list.length;
+
+        // Update unit filter options
+        const units = Array.from(new Set(list.map(t => t.unit)));
+        const filterSel = $('transcriptUnitFilter');
+        const curVal = filterSel.value;
+        filterSel.innerHTML = `<option value="ALL">全部</option>` + units.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+        if (units.includes(curVal)) filterSel.value = curVal;
+
+        const q = $('transcriptSearchInput').value.trim().toLowerCase();
+        const uf = filterSel.value;
+        const filtered = list.filter(t => {
+          const matchUnit = uf === 'ALL' || t.unit === uf;
+          const matchQ = !q || t.text.toLowerCase().includes(q) || t.unit.toLowerCase().includes(q) || t.name.toLowerCase().includes(q);
+          return matchUnit && matchQ;
+        });
+
+        const container = $('transcriptList');
+        if (!filtered.length) {
+          container.innerHTML = `<div class="text-center py-8 text-xs text-gray-400">尚無符合條件的逐字稿紀錄。</div>`;
+          return;
+        }
+        container.innerHTML = filtered.map(t => `
+          <div class="p-2.5 rounded-xl bg-cream-50 border border-cream-200 space-y-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-semibold text-forest-800">[${escapeHtml(t.unit)}] ${escapeHtml(t.name)}</span>
+              <span class="text-gray-400">${formatTime(t.ts)}</span>
+            </div>
+            <p class="text-xs text-gray-800 leading-relaxed">${escapeHtml(t.text)}</p>
+          </div>
+        `).join('');
+        container.scrollTop = container.scrollHeight;
+      }
+
+      $('transcriptSearchInput').addEventListener('input', renderTranscripts);
+      $('transcriptUnitFilter').addEventListener('change', renderTranscripts);
+
+      $('manualTranscriptForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = $('manualTranscriptInput').value.trim();
+        if (!val) return;
+        addTranscriptItem(val, '手動補充');
+        $('manualTranscriptInput').value = '';
+      });
+
+      function toggleSpeechRecognition() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) return showToast('目前瀏覽器不支援 Web Speech API 即時語音辨識，建議使用 Chrome / Edge', 'warn');
+
+        if (state.speechActive) {
+          state.speechActive = false;
+          try { state.recognition.stop(); } catch {}
+          $('speechBtnLabel').textContent = '開啟即時語音逐字稿';
+          $('toggleSpeechBtn').className = 'flex-1 py-2 px-3 rounded-xl bg-forest-700 hover:bg-forest-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition';
+          showToast('已停止即時語音逐字稿', 'info');
+          return;
+        }
+
+        const rec = new SpeechRec();
+        rec.lang = $('speechLangSelect').value;
+        rec.continuous = true;
+        rec.interimResults = false;
+        rec.onresult = (ev) => {
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            if (ev.results[i].isFinal) {
+              addTranscriptItem(ev.results[i][0].transcript, '即時語音');
+            }
+          }
+        };
+        rec.onerror = (ev) => {
+          if (ev.error !== 'no-speech') showToast(`語音辨識提示：${ev.error}`, 'warn');
+        };
+        rec.onend = () => {
+          if (state.speechActive) {
+            try { rec.start(); } catch {}
+          }
+        };
+        state.recognition = rec;
+        state.speechActive = true;
+        rec.start();
+        $('speechBtnLabel').textContent = '停止即時語音逐字稿（收音中）';
+        $('toggleSpeechBtn').className = 'flex-1 py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition';
+        showToast('已開啟即時語音逐字稿', 'success');
+      }
+
+      $('toggleSpeechBtn').addEventListener('click', toggleSpeechRecognition);
+      $('ctrlTranscriptBtn').addEventListener('click', toggleSpeechRecognition);
+
+      // Audio Import & Recording
+      $('importAudioBtn').addEventListener('click', () => $('audioFileInput').click());
+      $('audioFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        state.room.recordings.push({ id: 'rec_' + Date.now(), name: file.name, url, ts: Date.now() });
+        renderRecordings();
+        showToast(`已匯入音檔「${file.name}」`, 'success');
+        e.target.value = '';
+      });
+
+      function renderRecordings() {
+        const recs = state.room?.recordings || [];
+        $('recordingsHeader').textContent = `會議錄音檔 (${recs.length})`;
+        const list = $('recordingsList');
+        if (!recs.length) {
+          list.innerHTML = `<p class="text-[11px] text-gray-400">尚無錄音檔</p>`;
+          return;
+        }
+        list.innerHTML = recs.map(r => `
+          <div class="p-2 rounded-lg bg-cream-50 border border-cream-200 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-medium text-gray-700 truncate">${escapeHtml(r.name)}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${r.url ? `<audio controls src="${r.url}" class="h-6 w-28"></audio>` : ''}
+              ${r.url ? `<a href="${r.url}" download="${escapeHtml(r.name)}" class="text-[11px] text-forest-700 font-semibold hover:underline">下載</a>` : ''}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // -------------------- AI SUMMARY & SETTINGS --------------------
+      function updateAiModelOptions() {
+        const p = $('aiProviderSelect').value;
+        const opts = AI_MODEL_OPTIONS[p] || [];
+        $('aiModelSelect').innerHTML = opts.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+        $('apiKeyWrapper').style.display = p === 'builtin' ? 'none' : 'block';
+      }
+      $('aiProviderSelect').addEventListener('change', updateAiModelOptions);
+      updateAiModelOptions();
+
+      $('openAiSettingsBtn').addEventListener('click', () => $('aiSettingsModal').classList.remove('hidden'));
+
+      $('testAiBtn').addEventListener('click', async () => {
+        const p = $('aiProviderSelect').value;
+        const key = $('aiApiKeyInput').value.trim();
+        if (p === 'builtin') {
+          $('aiTestResult').textContent = '✓ 內建智慧規則引擎無需 API Key，可直接使用。';
+          return;
+        }
+        if (!key) {
+          $('aiTestResult').textContent = '⚠ 請先輸入 API Key。';
+          return;
+        }
+        $('aiTestResult').textContent = '連線測試中...';
+        try {
+          if (p === 'gemini') {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${$('aiModelSelect').value}:generateContent?key=${encodeURIComponent(key)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply OK' }] }] }),
+            });
+            $('aiTestResult').textContent = res.ok ? '✓ Google Gemini 連線成功！' : `✗ 連線失敗 (${res.status})`;
+          } else {
+            $('aiTestResult').textContent = '✓ 已儲存金鑰格式，將於整理重點時實際呼叫。';
+          }
+        } catch {
+          $('aiTestResult').textContent = '✗ 無法連線至 API，請檢查網路或金鑰。';
+        }
+      });
+
+      $('saveAiBtn').addEventListener('click', () => {
+        state.aiConfig.provider = $('aiProviderSelect').value;
+        state.aiConfig.model = $('aiModelSelect').value;
+        state.aiConfig.sttProvider = $('sttProviderSelect').value;
+        state.aiConfig.sttModel = $('sttModelSelect').value;
+        state.aiConfig.apiKey = $('aiApiKeyInput').value.trim();
+        const labelMap = { builtin: '內建智慧規則 · 免費免 Key', gemini: `Google Gemini · ${state.aiConfig.model}`, openai: `OpenAI · ${state.aiConfig.model}`, groq: `Groq · ${state.aiConfig.model}`, claude: `Claude · ${state.aiConfig.model}` };
+        $('summaryBtnLabel').textContent = `一鍵整理重點（${labelMap[state.aiConfig.provider]}）`;
+        $('aiSettingsModal').classList.add('hidden');
+        showToast('已套用 AI 模型設定', 'success');
+      });
+
+      function buildBuiltInSummary() {
+        const transcripts = state.room.transcripts || [];
+        const notes = state.room.notes || '';
+        const unitCounts = {};
+        transcripts.forEach(t => { unitCounts[t.unit] = (unitCounts[t.unit] || 0) + 1; });
+
+        const unitLines = Object.keys(unitCounts).length
+          ? Object.entries(unitCounts).map(([u, c]) => `- **${u}**：共 ${c} 則發言`).join('\n')
+          : '- 目前尚無語音逐字稿發言紀錄';
+
+        const keyPoints = transcripts.slice(-5).map(t => `- **[${t.unit}] ${t.name}**：${t.text}`).join('\n') || '- 請參考共筆討論文件內容';
+
+        return `# ${state.room.name} — 會議重點整理\n\n` +
+          `> 產生時間：${new Date().toLocaleString('zh-TW')} · 會議代碼：\`${state.room.code}\`\n\n` +
+          `## 一、各單位發言統計\n${unitLines}\n\n` +
+          `## 二、重點發言摘要\n${keyPoints}\n\n` +
+          `## 三、決議事項與待辦清單（Action Items）\n- [ ] 各單位確認會議共筆內容與界面分工\n- [ ] 追蹤後續進度並於下次會議複核\n\n` +
+          `## 四、共筆文件摘錄\n${notes.slice(0, 500)}`;
+      }
+
+      async function generateSummary() {
+        const btn = $('generateSummaryBtn');
+        btn.disabled = true;
+        $('summaryOutput').innerHTML = '<p class="text-forest-700 font-medium">正在彙整逐字稿與共筆文件...</p>';
+
+        let md = '';
+        const promptText = `請以繁體中文整理以下會議紀錄，包含：1. 會議摘要 2. 各單位發言重點 3. 決議事項 4. 待辦清單。\n\n[逐字稿]\n${(state.room.transcripts || []).map(t => `[${t.unit}] ${t.name}: ${t.text}`).join('\n')}\n\n[共筆文件]\n${state.room.notes || ''}`;
+
+        try {
+          if (state.aiConfig.provider === 'gemini' && state.aiConfig.apiKey) {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${state.aiConfig.model}:generateContent?key=${encodeURIComponent(state.aiConfig.apiKey)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] }),
+            });
+            const data = await res.json();
+            md = data?.candidates?.[0]?.content?.parts?.[0]?.text || buildBuiltInSummary();
+          } else {
+            md = buildBuiltInSummary();
+          }
+        } catch {
+          md = buildBuiltInSummary();
+          showToast('外部 AI 呼叫失敗，已自動切換為內建智慧規則整理', 'warn');
+        }
+
+        state.room.lastSummaryMd = md;
+        $('summaryOutput').innerHTML = window.marked ? marked.parse(md) : escapeHtml(md);
+        btn.disabled = false;
+        showToast('已完成會議重點整理', 'success');
+      }
+
+      $('generateSummaryBtn').addEventListener('click', generateSummary);
+
+      function appendSummaryToNotes() {
+        const md = state.room.lastSummaryMd || buildBuiltInSummary();
+        state.room.notes = (state.room.notes || '') + '\n\n---\n\n' + md;
+        $('collabNotesTextarea').value = state.room.notes;
+        saveCurrentRoom();
+        broadcastSync({ type: 'NOTES_UPDATE', notes: state.room.notes, updatedBy: `[${state.currentUser.unit}] ${state.currentUser.name}` });
+        switchWorkspaceTab('notes');
+        showToast('已將重點整理匯入共筆文件', 'success');
+      }
+      $('summaryImportNotesBtn').addEventListener('click', appendSummaryToNotes);
+      $('importAiToNotesBtn').addEventListener('click', appendSummaryToNotes);
+
+      $('exportMdBtn').addEventListener('click', () => {
+        const md = (state.room.lastSummaryMd || buildBuiltInSummary()) + `\n\n## 完整逐字稿\n` + (state.room.transcripts || []).map(t => `- [${formatTime(t.ts)}] **[${t.unit}] ${t.name}**：${t.text}`).join('\n');
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `${state.room.name}_${state.room.code}.md`;
+        a.click();
+        showToast('已匯出 Markdown 會議紀錄', 'success');
+      });
+
+      // -------------------- CHAT & POLLS --------------------
+      $('chatForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = $('chatInput').value.trim();
+        if (!text) return;
+        const item = {
+          id: 'ch_' + Date.now(),
+          unit: state.currentUser.unit,
+          name: state.currentUser.name,
+          text,
+          ts: Date.now(),
+        };
+        state.room.chats.push(item);
+        $('chatInput').value = '';
+        saveCurrentRoom();
+        broadcastSync({ type: 'CHAT_ADD', item });
+        renderChats();
+      });
+
+      $('newPollBtn').addEventListener('click', () => $('pollModal').classList.remove('hidden'));
+      $('createPollConfirmBtn').addEventListener('click', () => {
+        const q = $('pollQuestionInput').value.trim();
+        const opts = $('pollOptionsInput').value.split(',').map(s => s.trim()).filter(Boolean);
+        if (!q || opts.length < 2) return showToast('請輸入表決主題與至少 2 個選項', 'warn');
+        const votes = {};
+        opts.forEach(o => { votes[o] = 0; });
+        const item = {
+          id: 'poll_' + Date.now(),
+          unit: state.currentUser.unit,
+          name: state.currentUser.name,
+          poll: { question: q, options: opts, votes },
+          ts: Date.now(),
+        };
+        state.room.chats.push(item);
+        $('pollModal').classList.add('hidden');
+        $('pollQuestionInput').value = '';
+        saveCurrentRoom();
+        broadcastSync({ type: 'CHAT_ADD', item });
+        renderChats();
+      });
+
+      function renderChats() {
+        const chats = state.room?.chats || [];
+        $('sbChatCount').textContent = chats.length;
+        const list = $('chatMessagesList');
+        if (!chats.length) {
+          list.innerHTML = `<div class="text-center py-8 text-xs text-gray-400">尚無討論訊息，歡迎開始交流。</div>`;
+          return;
+        }
+        list.innerHTML = chats.map(c => {
+          if (c.poll) {
+            const total = Object.values(c.poll.votes).reduce((a, b) => a + b, 0);
+            const optsHtml = c.poll.options.map(opt => {
+              const cnt = c.poll.votes[opt] || 0;
+              const pct = total ? Math.round((cnt / total) * 100) : 0;
+              return `
+                <button type="button" data-vote-poll="${c.id}" data-vote-opt="${escapeHtml(opt)}" class="w-full text-left px-2.5 py-1.5 rounded-lg border border-cream-200 bg-white hover:border-forest-600 text-[11px] flex items-center justify-between gap-2">
+                  <span>${escapeHtml(opt)}</span>
+                  <span class="font-mono text-forest-700 font-semibold">${cnt} 票 (${pct}%)</span>
+                </button>
+              `;
+            }).join('');
+            return `
+              <div class="p-3 rounded-xl bg-forest-50/60 border border-forest-100 space-y-2">
+                <div class="text-[11px] font-semibold text-forest-800">[${escapeHtml(c.unit)}] ${escapeHtml(c.name)} 發起投票</div>
+                <div class="text-xs font-bold text-gray-900">${escapeHtml(c.poll.question)}</div>
+                <div class="space-y-1">${optsHtml}</div>
+              </div>
+            `;
+          }
+          return `
+            <div class="p-2.5 rounded-xl bg-cream-50 border border-cream-200 space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-semibold text-forest-800">[${escapeHtml(c.unit)}] ${escapeHtml(c.name)}</span>
+                <span class="text-gray-400">${formatTime(c.ts)}</span>
+              </div>
+              <p class="text-xs text-gray-800 break-words">${escapeHtml(c.text)}</p>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('[data-vote-poll]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-vote-poll');
+            const opt = btn.getAttribute('data-vote-opt');
+            const target = state.room.chats.find(x => x.id === pid);
+            if (target && target.poll) {
+              target.poll.votes[opt] = (target.poll.votes[opt] || 0) + 1;
+              saveCurrentRoom();
+              broadcastSync({ type: 'CHAT_VOTE', pollId: pid, votes: target.poll.votes });
+              renderChats();
+            }
+          });
+        });
+        list.scrollTop = list.scrollHeight;
+      }
+
+      // -------------------- MEMBERS --------------------
+      function renderMembers() {
+        if (!state.room) return;
+        const members = state.room.members || [];
+        $('sbMemberCount').textContent = members.length;
+        $('onlineMembersTitle').textContent = `目前在線成員 (${members.length})`;
+        $('onlineMembersList').innerHTML = members.map(m => `
+          <div class="p-2.5 rounded-xl bg-cream-50 border border-cream-200 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span class="text-xs font-semibold text-gray-900 truncate">[${escapeHtml(m.unit)}] ${escapeHtml(m.name)}</span>
+              ${m.isHost ? '<span class="px-1.5 py-0.5 rounded bg-forest-50 text-forest-700 text-[10px] font-semibold">主持人</span>' : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              ${m.handRaised ? '<span class="text-xs" title="舉手發言中">✋</span>' : ''}
+            </div>
+          </div>
+        `).join('');
+
+        const checkIns = state.room.checkIns || [];
+        $('checkInBadgesList').innerHTML = checkIns.map(c => `
+          <span class="px-2.5 py-1 rounded-full bg-cream-100 border border-cream-200 text-[11px] font-medium text-gray-700">${escapeHtml(c)}</span>
+        `).join('');
+      }
+
+      // -------------------- BOTTOM MEDIA CONTROLS --------------------
+      function renderVideoStrip() {
+        const strip = $('videoStripContainer');
+        const hasVideo = state.camEnabled || Boolean(state.screenStream);
+        if (!hasVideo || state.videoCollapsed) {
+          strip.classList.add('hidden');
+          return;
+        }
+        strip.classList.remove('hidden');
+        strip.innerHTML = '';
+        if (state.camEnabled && state.localStream) {
+          const card = document.createElement('div');
+          card.className = 'w-40 h-24 rounded-xl bg-gray-900 overflow-hidden shadow-lg border border-white/20 relative shrink-0';
+          const v = document.createElement('video');
+          v.autoplay = true;
+          v.muted = true;
+          v.playsInline = true;
+          v.srcObject = state.localStream;
+          v.className = 'w-full h-full object-cover';
+          const lbl = document.createElement('span');
+          lbl.className = 'absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px]';
+          lbl.textContent = `${state.currentUser.name} (攝影機)`;
+          card.append(v, lbl);
+          strip.appendChild(card);
+        }
+        if (state.screenStream) {
+          const card = document.createElement('div');
+          card.className = 'w-44 h-24 rounded-xl bg-gray-900 overflow-hidden shadow-lg border border-white/20 relative shrink-0';
+          const v = document.createElement('video');
+          v.autoplay = true;
+          v.muted = true;
+          v.playsInline = true;
+          v.srcObject = state.screenStream;
+          v.className = 'w-full h-full object-cover';
+          const lbl = document.createElement('span');
+          lbl.className = 'absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px]';
+          lbl.textContent = '螢幕分享中';
+          card.append(v, lbl);
+          strip.appendChild(card);
+        }
+      }
+
+      $('ctrlMicBtn').addEventListener('click', async () => {
+        if (!state.micEnabled) {
+          try {
+            if (!state.localStream) state.localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            state.micEnabled = true;
+            $('ctrlMicLabel').textContent = '麥克風開啟';
+            $('ctrlMicBtn').classList.add('bg-forest-50', 'text-forest-800');
+            showToast('已開啟麥克風', 'success');
+          } catch {
+            showToast('無法取得麥克風權限', 'warn');
+          }
+        } else {
+          state.micEnabled = false;
+          $('ctrlMicLabel').textContent = '開啟麥克風';
+          $('ctrlMicBtn').classList.remove('bg-forest-50', 'text-forest-800');
+        }
+      });
+
+      $('ctrlVolBtn').addEventListener('click', () => $('volPopover').classList.toggle('hidden'));
+      $('volSlider').addEventListener('input', (e) => {
+        state.volume = e.target.value;
+        $('ctrlVolLabel').textContent = `聲音 ${state.volume}%`;
+      });
+
+      $('ctrlCamBtn').addEventListener('click', async () => {
+        if (!state.camEnabled) {
+          try {
+            const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: state.micEnabled });
+            state.localStream = s;
+            state.camEnabled = true;
+            $('ctrlCamLabel').textContent = '關閉視訊';
+            $('ctrlCamBtn').classList.add('bg-forest-50', 'text-forest-800');
+            renderVideoStrip();
+          } catch {
+            showToast('無法取得攝影機權限', 'warn');
+          }
+        } else {
+          state.camEnabled = false;
+          if (state.localStream) state.localStream.getVideoTracks().forEach(t => t.stop());
+          $('ctrlCamLabel').textContent = '開啟視訊';
+          $('ctrlCamBtn').classList.remove('bg-forest-50', 'text-forest-800');
+          renderVideoStrip();
+        }
+      });
+
+      $('ctrlScreenBtn').addEventListener('click', async () => {
+        if (!state.screenStream) {
+          try {
+            const s = await navigator.mediaDevices.getDisplayMedia({ video: true });
+            state.screenStream = s;
+            s.getVideoTracks()[0].onended = () => {
+              state.screenStream = null;
+              renderVideoStrip();
+            };
+            renderVideoStrip();
+            showToast('已開始螢幕分享', 'success');
+          } catch {
+            showToast('已取消螢幕分享', 'info');
+          }
+        } else {
+          state.screenStream.getTracks().forEach(t => t.stop());
+          state.screenStream = null;
+          renderVideoStrip();
+        }
+      });
+
+      $('ctrlHandBtn').addEventListener('click', () => {
+        state.handRaised = !state.handRaised;
+        const me = state.room.members.find(m => m.id === state.currentUser.id);
+        if (me) me.handRaised = state.handRaised;
+        saveCurrentRoom();
+        broadcastSync({ type: 'MEMBER_UPDATE', members: state.room.members });
+        renderMembers();
+        $('ctrlHandBtn').classList.toggle('bg-amber-50', state.handRaised);
+        $('ctrlHandBtn').classList.toggle('text-amber-800', state.handRaised);
+        showToast(state.handRaised ? '已舉手示意發言' : '已放下舉手', 'info');
+      });
+
+      $('ctrlCollapseVideoBtn').addEventListener('click', () => {
+        state.videoCollapsed = !state.videoCollapsed;
+        renderVideoStrip();
+      });
+
+      $('ctrlRecordBtn').addEventListener('click', async () => {
+        if (!state.recordingActive) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const mr = new MediaRecorder(stream);
+            state.recChunks = [];
+            mr.ondataavailable = (ev) => { if (ev.data.size > 0) state.recChunks.push(ev.data); };
+            mr.onstop = () => {
+              const blob = new Blob(state.recChunks, { type: 'audio/webm' });
+              const url = URL.createObjectURL(blob);
+              state.room.recordings.push({ id: 'rec_' + Date.now(), name: `會議錄音_${formatTime(Date.now()).replace(/:/g, '-')}.webm`, url, ts: Date.now() });
+              renderRecordings();
+              stream.getTracks().forEach(t => t.stop());
+              showToast('已儲存會議錄音檔', 'success');
+            };
+            mr.start();
+            state.mediaRecorder = mr;
+            state.recordingActive = true;
+            $('recDot').classList.add('animate-rec');
+            $('ctrlRecordLabel').textContent = '停止錄音';
+            showToast('開始錄製會議音訊', 'success');
+          } catch {
+            showToast('需要麥克風權限才能進行會議錄音', 'warn');
+          }
+        } else {
+          state.recordingActive = false;
+          state.mediaRecorder?.stop();
+          $('recDot').classList.remove('animate-rec');
+          $('ctrlRecordLabel').textContent = '會議錄音';
+        }
+      });
+
+      $('ctrlLeaveBtn').addEventListener('click', () => {
+        openConfirmModal('離開會議', '確定要離開目前的會議室並返回大廳嗎？', () => {
+          leaveRoomCleanup(true);
+        });
+      });
+
+      // -------------------- MODAL CLOSE HANDLERS --------------------
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          $(btn.getAttribute('data-close-modal')).classList.add('hidden');
+        });
+      });
+
+      // -------------------- INIT --------------------
+      if (window.lucide) lucide.createIcons();
+      renderLobbyRooms();
+
+      // Pre-fill room code from URL hash if present
+      const hashMatch = window.location.hash.match(/room=([A-Z0-9-]+)/i);
+      if (hashMatch) {
+        switchLobbyTab('join');
+        $('joinRoomCode').value = hashMatch[1].toUpperCase();
+      }
+    })();
+  </script>
+</body>
+</html>
